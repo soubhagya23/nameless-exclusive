@@ -31,6 +31,7 @@ Put a small amount of credit on each. A full handshake costs well under a dollar
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Secret key (`sb_secret_…`, keep it secret) |
 | `OPENAI_API_KEY` | your OpenAI key |
 | `ANTHROPIC_API_KEY` | your Anthropic key (optional, leave out if you only have OpenAI) |
+| `ANTHROPIC_MODEL` | optional, defaults to `claude-sonnet-5-5`; change here when Anthropic retires a model |
 | `HQ_ALLOWED_EMAILS` | `hello@thenameless.studio,ranjansoubhagya.master@gmail.com` plus Akshay's email, comma separated, no spaces |
 | `CLIENT_HOST` | `exclusive.thenameless.studio` |
 | `HQ_HOST` | `hq.thenameless.studio` |

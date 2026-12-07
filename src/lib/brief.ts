@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "./supabase-admin";
 import { getClientById, getAnswers, getRecordings, listRounds, getAsks } from "./db";
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 /**
  * Writes the first draft of the brand brief from the card verdicts and every transcript we have.

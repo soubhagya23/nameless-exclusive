@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { hqUser } from "@/lib/supabase-server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -42,10 +44,10 @@ export async function GET() {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 5, messages: [{ role: "user", content: "Say ok." }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 5, messages: [{ role: "user", content: "Say ok." }] }),
       });
       if (!r.ok) throw new Error(`Anthropic ${r.status}: ${(await r.text()).slice(0, 160)}`);
-      return "key works, claude-sonnet-4-5 answered";
+      return `key works, ${MODEL} answered`;
     }),
     recent_transcripts: await timed(async () => {
       const { data, error } = await sb.from("recordings").select("transcript_status, created_at").order("created_at", { ascending: false }).limit(10);

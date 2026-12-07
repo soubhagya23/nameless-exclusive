@@ -2,7 +2,7 @@ import { getClientById, getAnswers, getRecordings, listRounds, getBriefs, getAsk
 import type { RoundConfig } from "./types";
 import { followUpRound, defaultShoot1 } from "./templates";
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 /**
  * Drafts the next shoot's questionnaire from everything we already have on the client:
