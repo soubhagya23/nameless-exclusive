@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+export const maxDuration = 60;
+import { buildStoryCard } from "@/lib/stories";
 import { getClientBySlug, getRound, logEvent } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -21,5 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     .upsert({ client_id: client.id, round_id: round.id, card_id, verdict, note, recording_id }, { onConflict: "round_id,card_id" });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   await logEvent(client.id, "card", { round: round.number, card_id, verdict, note });
+  // A real answer (voice, or a typed one with something in it) gets a story card written in the background.
+  if (verdict !== "skip" && (recording_id || note.length >= 80)) after(async () => { try { await buildStoryCard(client.id, round.id, card_id); } catch (e) { console.error("story card failed", e); } });
   return NextResponse.json({ ok: true });
 }

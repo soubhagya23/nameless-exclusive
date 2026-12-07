@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "./supabase-admin";
-import type { Client, CardAnswer, Recording, Brief, Round, RoundConfig, Ask, Photo, Event, ShootPlan, ShootStage, Task, AssetLink } from "./types";
+import type { Client, CardAnswer, Recording, Brief, Round, RoundConfig, Ask, Photo, Event, ShootPlan, ShootStage, Task, AssetLink, StoryCard } from "./types";
 import { defaultQuestionnaire } from "./templates";
 
 export async function getClientBySlug(slug: string): Promise<Client | null> {
@@ -148,4 +148,11 @@ export async function teamNames(): Promise<string[]> {
   const names = team.map((t) => t.name).filter(Boolean);
   if (names.length) return Array.from(new Set(names));
   return (process.env.HQ_TEAM || "Soubh,Akshay,Pranshee").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+export async function getStoryCards(clientId: string, roundId?: string): Promise<StoryCard[]> {
+  let q = supabaseAdmin().from("story_cards").select("*").eq("client_id", clientId);
+  if (roundId) q = q.eq("round_id", roundId);
+  const { data } = await q;
+  return (data || []) as StoryCard[];
 }

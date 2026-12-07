@@ -166,3 +166,21 @@ export type AssetLink = {
   created_by: string;
   created_at: string;
 };
+
+/** What Claude wrote from one answer: the story, a follow-up if the answer is thin, hooks and a script. */
+export type StoryCard = {
+  id: string;
+  client_id: string;
+  round_id: string;
+  card_id: string;
+  recording_id: string | null;
+  answer_hash: string;
+  status: "running" | "done" | "failed";
+  error: string | null;
+  model: string | null;
+  story: { lines: string[]; hook: string; film: string; private: string | null };
+  followup: { question: string; why: string; sent: boolean } | null;
+  hooks: { hooks: string[]; script: string; caption: string } | null;
+  created_at: string;
+  updated_at: string;
+};

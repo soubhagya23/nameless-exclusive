@@ -1,4 +1,5 @@
 import { supabaseAdmin, RECORDINGS_BUCKET } from "./supabase-admin";
+import { buildStoryCard } from "./stories";
 
 const PROMPT =
   "Conversation about real estate in Melbourne, Australia. The speaker mixes Hindi, Punjabi and English. Keep the mix as spoken; write Hindi and Punjabi words in Latin script (Hinglish) rather than Devanagari or Gurmukhi. Place names: Truganina, Tarneit, Point Cook, Werribee, Melton, Craigieburn.";
@@ -22,6 +23,8 @@ export async function transcribeRecording(recordingId: string): Promise<string> 
     const ext = rec.storage_path.split(".").pop() || "webm";
     const text = await callOpenAI(key, file, `audio.${ext}`, rec.mime);
     await sb.from("recordings").update({ transcript: text, transcript_status: "done" }).eq("id", recordingId);
+    // The story card reads the transcript, so it runs after it lands. Never blocks the transcript itself.
+    if (rec.card_id && rec.round_id) { try { await buildStoryCard(rec.client_id, rec.round_id, rec.card_id); } catch (e) { console.error("story card after transcript failed", e); } }
     return text;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

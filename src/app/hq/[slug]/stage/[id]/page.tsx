@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getClientBySlug, getAnswers, getRecordings, getBriefs, getAsks, getPhotos, getEvents, listRounds, shootStage, getRound } from "@/lib/db";
+import { getClientBySlug, getAnswers, getRecordings, getBriefs, getAsks, getPhotos, getEvents, listRounds, shootStage, getRound, getStoryCards } from "@/lib/db";
+import StoryBlock from "./story-block";
 import { msgShootLive, msgPlanSent, msgNudge, msgAsk } from "@/lib/whatsapp";
-import { actionGenerateBrief, actionRetranscribe, actionSaveBriefEdit, actionAsk, actionDeleteAsk, actionSendShoot, actionShootDone, actionReopenShoot, actionSavePlan, actionUnsendPlan, actionDeleteRound } from "../../../actions";
+import { actionGenerateBrief, actionRetranscribe, actionSaveBriefEdit, actionAsk, actionDeleteAsk, actionSendShoot, actionShootDone, actionReopenShoot, actionSavePlan, actionUnsendPlan, actionDeleteRound, actionBuildStories } from "../../../actions";
 import CopyButton from "../../../copy-button";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
   const shoot = await getRound(id);
   if (!client || !shoot || shoot.client_id !== client.id) notFound();
   const rounds = await listRounds(client.id);
-  const [allAnswers, recordings, briefs, asks, photos, events] = await Promise.all([getAnswers(client.id), getRecordings(client.id), getBriefs(client.id), getAsks(client.id), getPhotos(client.id), getEvents(client.id)]);
+  const [allAnswers, recordings, briefs, asks, photos, events, stories] = await Promise.all([getAnswers(client.id), getRecordings(client.id), getBriefs(client.id), getAsks(client.id), getPhotos(client.id), getEvents(client.id), getStoryCards(client.id, id)]);
   const stages = Object.fromEntries(rounds.map((r) => [r.id, shootStage(r, allAnswers.filter((a) => a.round_id === r.id).length, recordings.some((x) => x.round_id === r.id && x.kind === "drive"))]));
   const isQ = shoot.kind === "questionnaire";
   const label = (r: { kind: string; number: number }) => (r.kind === "questionnaire" ? "Intro questions" : `Shoot ${r.number}`);
@@ -64,7 +65,15 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
           <div>
             {shoot.config.cards.length ? (
             <div className="panel">
-              <h3>{isQ ? "Cards" : "Questions"} · {answers.length} of {shoot.config.cards.length}</h3>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <h3>{isQ ? "Cards" : "Questions"} · {answers.length} of {shoot.config.cards.length}</h3>
+                {answers.length ? (
+                  <form action={actionBuildStories.bind(null, shoot.id, client.slug)} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                    <span className="label" style={{ color: "var(--dim)" }}>{stories.filter((x) => x.status === "done").length} story card{stories.filter((x) => x.status === "done").length === 1 ? "" : "s"}</span>
+                    <button className="btn link" type="submit" style={{ fontSize: 11 }} title="Writes a story card for every answer that does not have one yet, or whose answer changed. About ten seconds each.">Write the missing ones</button>
+                  </form>
+                ) : null}
+              </div>
               <div className="rowlist">
                 {shoot.config.cards.map((c) => {
                   const a = answers.find((x) => x.card_id === c.id);
@@ -78,9 +87,10 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
                         {voice ? (
                           <div style={{ marginTop: 8 }}>
                             <audio controls preload="none" src={`/api/hq/audio/${voice.id}`} />
-                            {voice.transcript ? <div className="transcript">{voice.transcript}</div> : <span className="state">transcript {voice.transcript_status}{voice.transcript_error ? `: ${voice.transcript_error}` : ""}</span>}
+                            {voice.transcript ? <details><summary className="label" style={{ color: "var(--dim)", cursor: "pointer", marginTop: 6 }}>Transcript</summary><div className="transcript">{voice.transcript}</div></details> : <span className="state">transcript {voice.transcript_status}{voice.transcript_error ? `: ${voice.transcript_error}` : ""}</span>}
                           </div>
                         ) : null}
+                        {(() => { const st = stories.find((x) => x.card_id === c.id); return st ? <StoryBlock story={st} slug={client.slug} /> : null; })()}
                       </div>
                     </div>
                   );

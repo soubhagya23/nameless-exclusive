@@ -7,7 +7,8 @@ import { supabaseAdmin, RECORDINGS_BUCKET } from "@/lib/supabase-admin";
 import { generateBrief } from "@/lib/brief";
 import { transcribeRecording } from "@/lib/transcribe";
 import { draftNextShoot } from "@/lib/draft";
-import { getRound, listRounds, logEvent, shootsOf } from "@/lib/db";
+import { buildStoryCardsForRound } from "@/lib/stories";
+import { getRound, listRounds, logEvent, shootsOf, getClientById } from "@/lib/db";
 import { followUpRound, setsFor } from "@/lib/templates";
 import type { RoundConfig, RoundKind, ShootPlan } from "@/lib/types";
 
@@ -265,4 +266,51 @@ export async function actionSaveBriefEdit(briefId: string, slug: string, formDat
   const edited = String(formData.get("edited") || "");
   await supabaseAdmin().from("briefs").update({ edited_content: edited }).eq("id", briefId);
   revalidatePath(`/hq/${slug}`, "layout");
+}
+
+/* ---------- story cards ---------- */
+
+/** Write (or refresh) the story cards for every answered question on a round. Backfill for answers that came in before this existed. */
+export async function actionBuildStories(roundId: string, slug: string) {
+  await guard();
+  const round = await getRound(roundId);
+  if (!round) throw new Error("round not found");
+  await buildStoryCardsForRound(round.client_id, roundId);
+  revalidatePath(`/hq/${slug}`, "layout");
+}
+
+/** The suggested follow-up goes to his page as an ask, and the card remembers it was sent. */
+export async function actionSendFollowup(storyId: string, slug: string) {
+  await guard();
+  const sb = supabaseAdmin();
+  const { data: card } = await sb.from("story_cards").select("*").eq("id", storyId).maybeSingle();
+  if (!card || !card.followup?.question) throw new Error("no follow-up on this card");
+  if (card.followup.sent) return;
+  await sb.from("asks").insert({ client_id: card.client_id, question: String(card.followup.question).slice(0, 500) });
+  await sb.from("story_cards").update({ followup: { ...card.followup, sent: true } }).eq("id", storyId);
+  await logEvent(card.client_id, "asked", { question: card.followup.question, from: "story card" });
+  revalidatePath(`/hq/${slug}`, "layout");
+  revalidatePath(`/c/${slug}`);
+}
+
+/** Hooks, script and caption become a card on the board for the editor. */
+export async function actionStoryToBoard(storyId: string, slug: string) {
+  await guard();
+  const sb = supabaseAdmin();
+  const { data: card } = await sb.from("story_cards").select("*").eq("id", storyId).maybeSingle();
+  if (!card || !card.hooks) throw new Error("no hooks on this card");
+  const client = await getClientById(card.client_id);
+  const title = `Reel: ${String(card.story?.hook || card.hooks.hooks?.[0] || "story").slice(0, 80)}`;
+  const notes = [
+    `Hooks:`, ...(card.hooks.hooks || []).map((h: string, i: number) => `${i + 1}. ${h}`), ``,
+    `Script (30s, his voice):`, card.hooks.script, ``,
+    `Caption:`, card.hooks.caption, ``,
+    `Film: ${card.story?.film || ""}`,
+    card.story?.private ? `PRIVATE, do not use: ${card.story.private}` : "",
+  ].filter((x) => x !== undefined).join("\n");
+  const { data: last } = await sb.from("tasks").select("position").eq("status", "todo").order("position", { ascending: false }).limit(1).maybeSingle();
+  await sb.from("tasks").insert({ title, notes, status: "todo", client_id: card.client_id, assignee: "", position: (last?.position ?? 0) + 1, created_by: "story card" });
+  revalidatePath("/hq/board");
+  revalidatePath(`/hq/${slug}`, "layout");
+  void client;
 }
