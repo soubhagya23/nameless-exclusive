@@ -303,7 +303,10 @@ export default function Handshake({ client, questionnaire, shoot, shoots, initia
     if (shoot && planStatus === "sent") return { line: `Shoot ${shoot.number} is planned${plan.date ? ` for ${plan.date}` : ""}. One tap if it works.`, href: "#plan", cta: "See the plan" };
     if (shoot && planStatus === "accepted" && checklist.length && ticked.length < checklist.length) return { line: `Shoot ${shoot.number}${plan.date ? ` is ${plan.date}` : ""}. Tick the list the day before.`, href: "#plan", cta: "Open the list" };
     if (shoot && planStatus === "accepted") return { line: `Shoot ${shoot.number}${plan.date ? `: ${plan.date}` : ""}. We will message you the morning before.` };
-    if (s && !sDone) return { line: sAnswered > 0 ? `Finish the questions for shoot ${s.number}. ${sCards.length - sAnswered} left.` : `Read what we are going for, then ${sCards.length} questions. Type or talk.`, href: sAnswered > 0 ? "#questions" : "#going", cta: sAnswered > 0 ? "Continue" : "Start" };
+    if (s && !sDone) {
+      const going = references.length > 0 || !!s.config.intro;
+      return { line: sAnswered > 0 ? `Finish the questions for shoot ${s.number}. ${sCards.length - sAnswered} left.` : going ? `Read what we are going for, then ${sCards.length} questions. Type or talk.` : `${sCards.length} questions. Type or talk, about ten minutes.`, href: sAnswered > 0 || !going ? "#questions" : "#going", cta: sAnswered > 0 ? "Continue" : "Start" };
+    }
     if (s && shootOptions.length && !days.length) return { line: "Pick the days that could work for the shoot.", href: "#days", cta: "Pick days" };
     if (s) return { line: `Done for shoot ${s.number}. We plan the day from here.` };
     if (q) return { line: "The cards are in. We are working on our side; this page changes when the first shoot is ready." };
