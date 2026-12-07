@@ -180,6 +180,7 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
   const [text, setText] = useState("");
   const [voice, setVoice] = useState<{ id: string; url: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const [skipAsk, setSkipAsk] = useState(false);
   const done = cards.filter((c) => answers[c.id]);
   const card = cards.find((c) => !answers[c.id]);
   const mine = !!card && rec.recording === "card" && rec.activeId === card.id;
@@ -194,9 +195,18 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
       await post("card", a, roundId);
       const map = { ...answers, [card.id]: a };
       setAnswers(map); onCount(cards.filter((c) => map[c.id]).length);
-      setText(""); setVoice(null);
-      say(skip ? "Skipped." : "Sent.");
+      setText(""); setVoice(null); setSkipAsk(false);
+      say(skip ? "Skipped. You can come back to it." : "Sent.");
     } catch { say("Could not send. Check your connection."); } finally { setSending(false); }
+  }
+  /** A skipped question comes back into the queue. Only skips can be reopened; sent answers stay sent. */
+  async function reopen(cardId: string) {
+    try {
+      await post("card", { card_id: cardId, verdict: "reopen" }, roundId);
+      const map = { ...answers }; delete map[cardId];
+      setAnswers(map); onCount(cards.filter((c) => map[c.id]).length);
+      say("Back in the list.");
+    } catch { say("Could not reopen it. Check your connection."); }
   }
   function record() {
     if (!card) return;
@@ -213,6 +223,7 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
           <div>
             <div style={{ fontFamily: "var(--fh)", fontSize: 17, letterSpacing: "-0.01em" }}>{c.claim}</div>
             <span className="state">{answers[c.id].verdict === "skip" ? "Skipped" : answers[c.id].recording_id && answers[c.id].note ? "Sent, with a voice note" : answers[c.id].recording_id ? "Sent as a voice note" : "Sent"}</span>
+            {answers[c.id].verdict === "skip" ? <button className="btn link" type="button" style={{ marginLeft: 12, fontSize: 11 }} onClick={() => reopen(c.id)} disabled={sending}>Answer it after all</button> : null}
           </div>
         </div>
       ))}
@@ -232,8 +243,16 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
             </div>
             {voice ? <audio controls preload="metadata" src={voice.url} style={{ marginTop: 8 }} /> : null}
           </div>
-          <div className="navrow" style={{ justifyContent: "flex-end" }}>
-            <button className="btn link" type="button" onClick={() => send(true)} disabled={sending || mine}>Skip this one</button>
+          <div className="navrow" style={{ justifyContent: "flex-end", gap: 12 }}>
+            {skipAsk ? (
+              <>
+                <span className="state">Skip this question?</span>
+                <button className="btn link" type="button" onClick={() => setSkipAsk(false)} disabled={sending}>No, stay</button>
+                <button className="btn small ghost" type="button" onClick={() => send(true)} disabled={sending || mine}>Yes, skip it</button>
+              </>
+            ) : (
+              <button className="btn link" type="button" style={{ fontSize: 11 }} onClick={() => setSkipAsk(true)} disabled={sending || mine}>Skip this one</button>
+            )}
           </div>
         </div>
       ) : (

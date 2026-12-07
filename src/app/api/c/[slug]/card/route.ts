@@ -13,8 +13,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!round || round.client_id !== client.id || round.status !== "live") return NextResponse.json({ error: "round not live" }, { status: 409 });
   const card_id = String(body?.card_id || "");
   const verdict = String(body?.verdict || "");
-  if (!round.config.cards.some((c) => c.id === card_id) || !["yes", "no", "skip"].includes(verdict)) {
+  if (!round.config.cards.some((c) => c.id === card_id) || !["yes", "no", "skip", "reopen"].includes(verdict)) {
     return NextResponse.json({ error: "bad request" }, { status: 400 });
+  }
+  if (verdict === "reopen") {
+    // Only a skip can be taken back. A sent answer stays sent.
+    const { error } = await supabaseAdmin().from("card_answers").delete().eq("round_id", round.id).eq("card_id", card_id).eq("verdict", "skip");
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await logEvent(client.id, "card_reopened", { round: round.number, card_id });
+    return NextResponse.json({ ok: true });
   }
   const note = String(body?.note || "").slice(0, 2000);
   const recording_id = body?.recording_id ? String(body.recording_id) : null;

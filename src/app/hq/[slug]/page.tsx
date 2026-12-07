@@ -14,7 +14,8 @@ export const maxDuration = 120;
 function fmt(s: number) { const m = Math.floor(s / 60), r = s % 60; return `${m}:${r > 9 ? r : "0" + r}`; }
 function ago(iso: string) { const h = (Date.now() - new Date(iso).getTime()) / 36e5; if (h < 1) return `${Math.max(1, Math.round(h * 60))} min ago`; if (h < 48) return `${Math.round(h)} h ago`; return `${Math.round(h / 24)} days ago`; }
 const EVENT_WORDS: Record<string, (p: Record<string, unknown>) => string> = {
-  card: (p) => `answered a card (${p.verdict})${p.note ? `: “${p.note}”` : ""}`,
+  card: (p) => `${p.verdict === "skip" ? "skipped a question" : "answered a card (" + p.verdict + ")"}${p.note ? `: “${p.note}”` : ""}`,
+  card_reopened: () => "took a skip back, question is open again",
   recording: (p) => (p.kind === "drive" ? `recorded the drive, ${fmt(Number(p.duration) || 0)}` : p.kind === "answer" ? "sent a voice note on a question" : "sent a voice note on a card"),
   days: (p) => `picked shoot days: ${(p.days as string[] || []).join(", ") || "none"}`,
   ask_answered: () => "answered a question",
