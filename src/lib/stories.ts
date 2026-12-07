@@ -81,8 +81,14 @@ Nudge under it: ${nudge}
 
 What he answered:
 ${said}`;
-  const text = await callModel(system, user);
-  const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "").trim()) as Partial<Out>;
+  let text = await callModel(system, user);
+  let json: Partial<Out>;
+  try { json = parseJson(text); }
+  catch {
+    // One retry, asking for the JSON alone. If that fails too, the error carries the start of what came back.
+    text = await callModel(system + "\nReturn only the JSON object. No prose before or after it.", user);
+    try { json = parseJson(text); } catch (e) { throw new Error(`model did not return JSON (${e instanceof Error ? e.message : "parse"}): ${text.slice(0, 200)}`); }
+  }
   const story = json.story || { lines: [], hook: "", film: "", private: null };
   return {
     story: { lines: (story.lines || []).map(String).slice(0, 3), hook: String(story.hook || ""), film: String(story.film || ""), private: story.private ? String(story.private) : null },
@@ -91,13 +97,20 @@ ${said}`;
   };
 }
 
+function parseJson(text: string): Partial<Out> {
+  const cleaned = text.replace(/```(?:json)?/g, "").trim();
+  const a = cleaned.indexOf("{"); const b = cleaned.lastIndexOf("}");
+  if (a === -1 || b === -1 || b <= a) throw new Error("no object in reply");
+  return JSON.parse(cleaned.slice(a, b + 1)) as Partial<Out>;
+}
+
 async function callModel(system: string, user: string): Promise<string> {
   const anthropic = process.env.ANTHROPIC_API_KEY;
   if (anthropic) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": anthropic, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1500, system, messages: [{ role: "user", content: user }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 4000, system, messages: [{ role: "user", content: user }] }),
     });
     if (!r.ok) throw new Error(`Anthropic ${r.status}: ${(await r.text()).slice(0, 300)}`);
     const j = (await r.json()) as { content: { type: string; text?: string }[] };
@@ -108,7 +121,7 @@ async function callModel(system: string, user: string): Promise<string> {
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${openai}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: "gpt-4.1", max_tokens: 1500, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+    body: JSON.stringify({ model: "gpt-4.1", max_tokens: 4000, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
   });
   if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = (await r.json()) as { choices: { message: { content: string } }[] };
