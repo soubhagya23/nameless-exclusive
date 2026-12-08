@@ -181,6 +181,9 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
   const [voice, setVoice] = useState<{ id: string; url: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [skipAsk, setSkipAsk] = useState(false);
+  const [skipArmed, setSkipArmed] = useState(false);
+  // The confirm appears where the first tap landed, so a second tap in the same spot must not count: short wait, and Yes sits on the other side.
+  useEffect(() => { if (!skipAsk) { setSkipArmed(false); return; } const t = window.setTimeout(() => setSkipArmed(true), 800); return () => window.clearTimeout(t); }, [skipAsk]);
   const done = cards.filter((c) => answers[c.id]);
   const card = cards.find((c) => !answers[c.id]);
   const mine = !!card && rec.recording === "card" && rec.activeId === card.id;
@@ -243,12 +246,14 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
             </div>
             {voice ? <audio controls preload="metadata" src={voice.url} style={{ marginTop: 8 }} /> : null}
           </div>
-          <div className="navrow" style={{ justifyContent: "flex-end", gap: 12 }}>
+          <div className="navrow" style={{ justifyContent: skipAsk ? "space-between" : "flex-end", gap: 12 }}>
             {skipAsk ? (
               <>
-                <span className="state">Skip this question?</span>
-                <button className="btn link" type="button" onClick={() => setSkipAsk(false)} disabled={sending}>No, stay</button>
-                <button className="btn small ghost" type="button" onClick={() => send(true)} disabled={sending || mine}>Yes, skip it</button>
+                <span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                  <span className="state">Skip this question? You can come back to it.</span>
+                  <button className="btn small ghost" type="button" onClick={() => send(true)} disabled={sending || mine || !skipArmed}>Yes, skip it</button>
+                </span>
+                <button className="btn" type="button" onClick={() => setSkipAsk(false)} disabled={sending}>No, stay</button>
               </>
             ) : (
               <button className="btn link" type="button" style={{ fontSize: 11 }} onClick={() => setSkipAsk(true)} disabled={sending || mine}>Skip this one</button>
