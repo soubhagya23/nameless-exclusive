@@ -19,7 +19,7 @@ export default function RoundForm({ roundId, slug, title, config, status, number
   return (
     <form onSubmit={onSubmit} style={{ display: "grid", gap: 14 }}>
       <div className="form panel">
-        <label>Title (internal)<input name="title" defaultValue={title} /></label>
+        <label>Headline on his page (under his name; leave as "Shoot N" for the plain one)<input name="title" defaultValue={title} placeholder="Your first carousel" /></label>
       </div>
       <RoundEditor initial={config} kind={kind} />
       {err ? <div className="notice err">{err}</div> : null}

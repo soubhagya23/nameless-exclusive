@@ -37,6 +37,14 @@ function pickMime() {
   if (MediaRecorder.isTypeSupported("audio/mp4")) return "audio/mp4";
   return "";
 }
+/** "Your first carousel" → Your first <em>carousel.</em> A default "Shoot N" title keeps the old headline. */
+function Headline({ title, number }: { title: string; number: number }) {
+  const custom = title && !/^shoot\s*\d*$/i.test(title.trim());
+  if (!custom) return <>Shoot <span className="acc">{number}.</span></>;
+  const words = title.trim().replace(/[.。]$/, "").split(/\s+/);
+  const last = words.pop();
+  return <>{words.join(" ")}{words.length ? " " : ""}<span className="acc">{last}.</span></>;
+}
 function host(url: string) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }
 function isImage(url: string) { return /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url); }
 
@@ -174,7 +182,7 @@ function CardDeck({ roundId, cards, initial, rec, post, say, onCount, doneLine, 
 function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNumber, sendPhoto, initialPhotos }: {
   roundId: string; cards: Card[]; initial: Answer[]; rec: Recorder;
   post: (path: string, body: unknown, roundId: string) => Promise<unknown>; say: (m: string) => void;
-  onCount: (n: number) => void; shootNumber: number;
+  onCount: (n: number) => void; shootNumber?: number;
   sendPhoto: (prompt: string, roundId: string, file: File) => Promise<PhotoItem | null>; initialPhotos: PhotoItem[];
 }) {
   const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
@@ -276,8 +284,8 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
         </div>
       ) : (
         <div className="done">
-          <h3>That is <span className="acc">everything</span> for shoot {shootNumber}.</h3>
-          <p>All {cards.length} with us. We plan the day from here.</p>
+          <h3>That is <span className="acc">everything.</span></h3>
+          <p>All {cards.length} with us. We take it from here.</p>
         </div>
       )}
     </div>
@@ -456,7 +464,7 @@ export default function Handshake({ client, questionnaire, shoot, shoots, initia
           <div className="top">
             <div>
               <span className="label" style={{ color: "var(--dim)" }}>( {onboarding ? "The handshake" : s ? `Shoot ${s.number}` : "Between shoots"} )</span>
-              <h1 style={{ marginTop: 14 }}>{client.first_name}.<br />{onboarding ? <>We did the <span className="acc">homework.</span></> : s ? <>Shoot <span className="acc">{s.number}.</span></> : <>Nothing to do <span className="acc">right now.</span></>}</h1>
+              <h1 style={{ marginTop: 14 }}>{client.first_name}.<br />{onboarding ? <>We did the <span className="acc">homework.</span></> : s ? <Headline title={s.title} number={s.number} /> : <>Nothing to do <span className="acc">right now.</span></>}</h1>
               {lede ? <p className="lede">{lede}</p> : null}
             </div>
             {client.portrait_url ? <figure><img src={client.portrait_url} alt={client.name} width={560} height={560} /></figure> : <div />}
@@ -521,7 +529,7 @@ export default function Handshake({ client, questionnaire, shoot, shoots, initia
       {!onboarding && s && (references.length || s.config.intro) ? (
         <section className="band" id="going">
           <div className="in">
-            <div className="head"><span className="label">{num()}</span><div><h2>Shoot {s.number}. What we are <span className="acc">going for.</span></h2>{s.config.intro ? <p style={{ fontSize: "clamp(17px, 2.4vw, 20px)" }}>{s.config.intro}</p> : null}</div></div>
+            <div className="head"><span className="label">{num()}</span><div><h2>What we are <span className="acc">going for.</span></h2>{s.config.intro ? <p style={{ fontSize: "clamp(17px, 2.4vw, 20px)" }}>{s.config.intro}</p> : null}</div></div>
             {references.length ? (
               <div style={{ display: "grid", gap: 12 }}>
                 {references.map((r, k) => (
