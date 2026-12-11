@@ -90,6 +90,11 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
                             {voice.transcript ? <details><summary className="label" style={{ color: "var(--dim)", cursor: "pointer", marginTop: 6 }}>Transcript</summary><div className="transcript">{voice.transcript}</div></details> : <span className="state">transcript {voice.transcript_status}{voice.transcript_error ? `: ${voice.transcript_error}` : ""}</span>}
                           </div>
                         ) : null}
+                        {(() => { const ph = shootPhotos.filter((p) => p.prompt === c.id || p.prompt === c.claim); return ph.length ? (
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                            {ph.map((p) => <a key={p.id} href={`/api/hq/photo/${p.id}`} target="_blank" rel="noopener"><img src={`/api/hq/photo/${p.id}`} alt="" style={{ width: 96, height: 96, objectFit: "cover", border: "1px solid var(--line)" }} /></a>)}
+                          </div>
+                        ) : null; })()}
                         {(() => { const st = stories.find((x) => x.card_id === c.id); return st ? <StoryBlock story={st} slug={client.slug} /> : null; })()}
                       </div>
                     </div>
@@ -133,7 +138,7 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
               </div>
             ) : null}
 
-            {shootPhotos.length ? (
+            {shootPhotos.some((p) => !shoot.config.cards.some((c) => c.id === p.prompt || c.claim === p.prompt)) ? (
               <div className="panel">
                 <h3>Photos · {shootPhotos.length}</h3>
                 {!shootPhotos.length ? <p>Asked for: {shoot.config.photoAsks.join(" · ")}. Nothing in yet.</p> : (

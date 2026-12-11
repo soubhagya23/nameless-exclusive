@@ -171,11 +171,14 @@ function CardDeck({ roundId, cards, initial, rec, post, say, onCount, doneLine, 
 
 /* ---------- shoot questions: one at a time, type or talk, sent means sent ---------- */
 
-function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNumber }: {
+function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNumber, sendPhoto, initialPhotos }: {
   roundId: string; cards: Card[]; initial: Answer[]; rec: Recorder;
   post: (path: string, body: unknown, roundId: string) => Promise<unknown>; say: (m: string) => void;
   onCount: (n: number) => void; shootNumber: number;
+  sendPhoto: (prompt: string, roundId: string, file: File) => Promise<PhotoItem | null>; initialPhotos: PhotoItem[];
 }) {
+  const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [answers, setAnswers] = useState<Record<string, Answer>>(() => Object.fromEntries(initial.map((a) => [a.card_id, a])));
   const [text, setText] = useState("");
   const [voice, setVoice] = useState<{ id: string; url: string } | null>(null);
@@ -187,11 +190,17 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
   const done = cards.filter((c) => answers[c.id]);
   const card = cards.find((c) => !answers[c.id]);
   const mine = !!card && rec.recording === "card" && rec.activeId === card.id;
+  const photosFor = (c: Card) => photos.filter((p) => p.prompt === c.id || p.prompt === c.claim);
+  async function attach(file: File) {
+    if (!card) return;
+    setPhotoBusy(true);
+    try { const p = await sendPhoto(card.id, roundId, file); if (p) { setPhotos((x) => [p, ...x]); say("Photo attached. Add words or just press Send."); } } finally { setPhotoBusy(false); }
+  }
 
   async function send(skip = false) {
     if (!card) return;
     const note = text.trim();
-    if (!skip && !note && !voice) { say("Write a line or record it first."); return; }
+    if (!skip && !note && !voice && !photosFor(card).length) { say("Write a line, record it, or add a photo first."); return; }
     setSending(true);
     const a: Answer = { round_id: roundId, card_id: card.id, verdict: skip ? "skip" : "yes", note: skip ? "" : note, recording_id: skip ? null : voice?.id || null };
     try {
@@ -225,7 +234,7 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
           <span className="label" style={{ color: "var(--dim)" }}>{String(k + 1).padStart(2, "0")}</span>
           <div>
             <div style={{ fontFamily: "var(--fh)", fontSize: 17, letterSpacing: "-0.01em" }}>{c.claim}</div>
-            <span className="state">{answers[c.id].verdict === "skip" ? "Skipped" : answers[c.id].recording_id && answers[c.id].note ? "Sent, with a voice note" : answers[c.id].recording_id ? "Sent as a voice note" : "Sent"}</span>
+            <span className="state">{answers[c.id].verdict === "skip" ? "Skipped" : answers[c.id].recording_id && answers[c.id].note ? "Sent, with a voice note" : answers[c.id].recording_id ? "Sent as a voice note" : "Sent"}{photosFor(c).length ? ` · ${photosFor(c).length} photo${photosFor(c).length === 1 ? "" : "s"}` : ""}</span>
             {answers[c.id].verdict === "skip" ? <button className="btn link" type="button" style={{ marginLeft: 12, fontSize: 11 }} onClick={() => reopen(c.id)} disabled={sending}>Answer it after all</button> : null}
           </div>
         </div>
@@ -240,7 +249,12 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
             <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Type here, or just press Record" maxLength={2000} rows={3} disabled={sending || mine} style={{ width: "100%", padding: "12px 14px", border: "1px solid var(--line)", font: "inherit", fontSize: 16, resize: "vertical", background: "#fff" }} />
             <div className="row" style={{ marginTop: 10, alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <button className={`btn ghost recbtn ${mine ? "on" : ""}`} type="button" onClick={record} disabled={sending || rec.uploading || (rec.recording !== "" && !mine)}>{mine ? `Stop · ${fmt(rec.recSecs)}` : voice ? "Record again" : "Record"}</button>
+              <label className="btn ghost" style={{ cursor: photoBusy || sending ? "default" : "pointer", opacity: photoBusy || sending ? 0.5 : 1 }}>
+                {photoBusy ? "Sending photo" : photosFor(card).length ? `Add another photo` : "Add a photo"}
+                <input type="file" accept="image/*" style={{ display: "none" }} disabled={photoBusy || sending} onChange={(e) => { const f = e.target.files?.[0]; if (f) void attach(f); e.currentTarget.value = ""; }} />
+              </label>
               {rec.uploading && !mine ? <span className="state">Saving</span> : voice && !mine ? <span className="state">Voice note ready</span> : null}
+              {photosFor(card).length ? <span className="state">{photosFor(card).length} photo{photosFor(card).length === 1 ? "" : "s"} attached</span> : null}
               <span style={{ flex: 1 }} />
               <button className="btn" type="button" onClick={() => send(false)} disabled={sending || mine || rec.uploading}>{sending ? "Sending" : "Send"}</button>
             </div>
@@ -273,7 +287,6 @@ function OneAtATime({ roundId, cards, initial, rec, post, say, onCount, shootNum
 /* ---------- the page ---------- */
 
 export default function Handshake({ client, questionnaire, shoot, shoots, initialAsks, initialAnswers, initialRecordings, initialPhotos, supabaseUrl, supabaseAnon }: Props) {
-  void initialPhotos;
   const who = client.akshayName;
   const api = (path: string) => `/api/c/${client.slug}/${path}`;
   const q = questionnaire && questionnaire.live ? questionnaire : null;
@@ -406,6 +419,19 @@ export default function Handshake({ client, questionnaire, shoot, shoots, initia
   const rec: Recorder = { recording, activeId, recSecs, uploading, start: startRecording, stop: stopRecording };
 
 
+  /** A photo on a question. Stored against the question id so HQ can show it under the answer. */
+  async function sendPhoto(prompt: string, roundId: string, file: File): Promise<PhotoItem | null> {
+    try {
+      const mime = file.type || "image/jpeg";
+      const { photoId, path, token } = (await post("photo", { step: "start", prompt, mime }, roundId)) as { photoId: string; path: string; token: string };
+      const sb = createClient(supabaseUrl, supabaseAnon);
+      const { error } = await sb.storage.from("photos").uploadToSignedUrl(path, token, file, { contentType: mime });
+      if (error) throw error;
+      await post("photo", { step: "done", photoId }, roundId);
+      return { id: photoId, prompt, round_id: roundId };
+    } catch (e) { console.error(e); say("Could not send the photo. Try again."); return null; }
+  }
+
   useEffect(() => () => { if (timer.current) window.clearInterval(timer.current); }, []);
 
   const wa = (text: string) => `https://wa.me/${client.wa_number || ""}?text=${encodeURIComponent(text)}`;
@@ -519,8 +545,8 @@ export default function Handshake({ client, questionnaire, shoot, shoots, initia
       {!onboarding && s && sCards.length ? (
         <section className="band grey" id="questions">
           <div className="in">
-            <div className="head"><span className="label">{num()}</span><div><h2>A few <span className="acc">questions.</span></h2><p>One at a time. Type it or record it, press Send, the next one comes up. Once it is sent it is with us, so say it how you would say it.</p></div></div>
-            <OneAtATime roundId={s.id} cards={sCards} initial={initialAnswers.filter((a) => a.round_id === s.id)} rec={rec} post={post} say={say} onCount={setSAnswered} shootNumber={s.number} />
+            <div className="head"><span className="label">{num()}</span><div><h2>A few <span className="acc">questions.</span></h2><p>One at a time. Type it or record it, add a photo if the question asks for one, press Send, the next one comes up. Once it is sent it is with us, so say it how you would say it.</p></div></div>
+            <OneAtATime roundId={s.id} cards={sCards} initial={initialAnswers.filter((a) => a.round_id === s.id)} rec={rec} post={post} say={say} onCount={setSAnswered} shootNumber={s.number} sendPhoto={sendPhoto} initialPhotos={initialPhotos.filter((p) => p.round_id === s.id)} />
           </div>
         </section>
       ) : null}

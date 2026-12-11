@@ -74,22 +74,27 @@ export const jatinQuestionnaire: RoundConfig = {
 };
 
 export const jatinShoot1: RoundConfig = {
-  lede: "A few questions, a photo of a listing, and pick a day. We do the rest.",
-  intro: "The first shoot is about you, not the listings. We want the story of how you got here and the way you actually work, so the first reels feel like a person, not an agency.",
+  lede: "Nine questions and a few old photos. We turn them into your first carousel.",
+  intro: "The first thing we post is a carousel that tells your story in your photos: where it started, the grind, the scary decision, the mistake, where you are now. Nothing staged. The two posts below are the shape we are going for. Your photos can be bad quality, old, from WhatsApp, that is the point.",
+  secondsPerPrompt: 75,
   cards: [
-    { id: "the-moment-real-estate", kind: "question", claim: "The moment real estate became serious for you.", why: "One turning point. Then how it still shows up in the way you work." },
-    { id: "a-deal-or-a", kind: "question", claim: "A deal or a client decision that got difficult.", why: "What was at stake, what you did, what happened. A trade-off, or something you could not control." },
-    { id: "the-experience-that-changed", kind: "question", claim: "The experience that changed how you take responsibility.", why: "For a client or the team. If working with Ravi is part of it, what you learned and what you do differently now." },
-    { id: "a-working-day-people", kind: "question", claim: "A working day people rarely see.", why: "A recent one. What happened before or after the inspections, calls or auctions. A moment your judgment mattered." },
-    { id: "a-client-moment-that", kind: "question", claim: "A client moment that shows what you bring.", why: "A key handover, a hard conversation, a referral. What you did and any feedback you actually got." },
-    { id: "a-setback-that-changed", kind: "question", claim: "Optional. A setback that changed how you work.", why: "Only the part you are comfortable with, and what changed after. Skip it if you like." },
-    { id: "an-early-moment-in", kind: "question", claim: "Optional. An early moment in Melbourne that explains who you are today.", why: "Belonging, ambition, finding your place. Leave it out if it feels too personal. Skip it if you like." },
-    { id: "what-should-stay-private", kind: "question", claim: "What should stay private.", why: "Family, history, opinions, filming situations you do not want. Say background only for anything we should hear but never use." }
+    { id: "start", kind: "question", claim: "Where it started. The oldest photo you have from your first months in Australia, and what was happening in it.", why: "The job, the room, the year. Two lines is enough. Add the photo with the button." },
+    { id: "first-sale", kind: "question", claim: "The first home you ever sold. A photo if you have one, and what you remember about that day.", why: "The board, the keys, the client at the door. Who they were, how you found them, what nearly went wrong." },
+    { id: "grind", kind: "question", claim: "The grind nobody saw. A photo from the early days, and what a normal week looked like then.", why: "The car, the desk, the late nights, the second job. Honest, not polished." },
+    { id: "scary", kind: "question", claim: "The scary decision. The one you almost did not make.", why: "Leaving a job, going full time, the first big listing, saying no to someone. What made you do it anyway." },
+    { id: "clicked", kind: "question", claim: "The moment it clicked. The day, the call or the number when you knew this was working.", why: "A photo from around then if there is one. What changed in your head after it." },
+    { id: "mistake", kind: "question", claim: "The mistake. One thing you got wrong that cost you, and what you changed after.", why: "No client names, no addresses, no prices. The lesson is the point, not the person." },
+    { id: "today", kind: "question", claim: "Today. A photo of where you are now, and one line you would say to the you in the first photo.", why: "The office, the team, a recent handover, the car if you like. One honest line, not a quote off the internet." },
+    { id: "reader", kind: "question", claim: "The one thing you would tell a first-home buyer in the West to stop putting off.", why: "This is the last slide, the line that makes someone message you. Say it the way you say it to them." },
+    { id: "hard-way", kind: "question", claim: "Optional. Ten things you learnt the hard way selling homes in the West. Just list them, two or three words each.", why: "Price higher. Reply fast. Follow up. That kind of thing, but yours. This becomes a second carousel. Skip it if you like." },
   ],
   prompts: [],
-  shootOptions: ["Sat 15 Nov", "Tue 18 Nov", "Sat 22 Nov"],
+  shootOptions: [],
   photoAsks: [],
-  references: [],
+  references: [
+    { title: "The shape we are going for", url: "https://www.instagram.com/p/DgyoCnpGBRM/", note: "Real photos, one honest line per slide, the whole story in ten swipes. Yours will look like this, in your photos." },
+    { title: "The second one, if you do the list", url: "https://www.instagram.com/p/DgrktSilaCH/", note: "Thirteen things learnt the hard way, one per slide. Simple words, no explanation." },
+  ],
 };
 
 /**
