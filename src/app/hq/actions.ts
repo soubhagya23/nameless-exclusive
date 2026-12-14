@@ -10,7 +10,8 @@ import { draftNextShoot } from "@/lib/draft";
 import { buildStoryCardsForRound } from "@/lib/stories";
 import { getRound, listRounds, logEvent, shootsOf, getClientById } from "@/lib/db";
 import { followUpRound, setsFor } from "@/lib/templates";
-import type { RoundConfig, RoundKind, ShootPlan } from "@/lib/types";
+import type { Carousel, RoundConfig, RoundKind, ShootPlan } from "@/lib/types";
+import { cleanCarousel } from "@/lib/carousel";
 
 async function guard() {
   const u = await hqUser();
@@ -30,7 +31,9 @@ function cleanConfig(raw: unknown, kind: RoundKind = "shoot"): RoundConfig {
   for (const card of cards) { if (ids.has(card.id)) throw new Error(`Two cards share the id "${card.id}"`); ids.add(card.id); }
   if (kind === "questionnaire" && !cards.length) throw new Error("The questionnaire needs at least one card");
   if (kind === "shoot" && !cards.length && !prompts.length && !shootOptions.length && !references.length) throw new Error("A shoot needs at least one thing for him: a question, a day option or a reference");
-  return { lede: String(c.lede || "").trim(), intro: String(c.intro || "").trim(), secondsPerPrompt: Math.max(20, Math.min(300, Number(c.secondsPerPrompt) || 90)), cards, prompts, shootOptions, photoAsks, references };
+  const out: RoundConfig = { lede: String(c.lede || "").trim(), intro: String(c.intro || "").trim(), secondsPerPrompt: Math.max(20, Math.min(300, Number(c.secondsPerPrompt) || 90)), cards, prompts, shootOptions, photoAsks, references };
+  if (c.carousel && Array.isArray(c.carousel.slides)) out.carousel = c.carousel; // the designer owns this; the editor just carries it
+  return out;
 }
 
 function friendly(e: unknown): never {
@@ -313,4 +316,19 @@ export async function actionStoryToBoard(storyId: string, slug: string) {
   revalidatePath("/hq/board");
   revalidatePath(`/hq/${slug}`, "layout");
   void client;
+}
+
+/* ---------- carousel ---------- */
+
+/** Saves the designed carousel on the shoot. Called from the designer, no redirect. */
+export async function actionSaveCarousel(roundId: string, slug: string, raw: Carousel) {
+  await guard();
+  const round = await getRound(roundId);
+  if (!round) throw new Error("round not found");
+  const carousel = cleanCarousel(raw);
+  const { error } = await supabaseAdmin().from("rounds").update({ config: { ...round.config, carousel } }).eq("id", roundId);
+  if (error) throw new Error(error.message);
+  await logEvent(round.client_id, "carousel_saved", { round_id: roundId, slides: carousel.slides.length });
+  revalidatePath(`/hq/${slug}`, "layout");
+  return { ok: true as const, updated_at: carousel.updated_at };
 }

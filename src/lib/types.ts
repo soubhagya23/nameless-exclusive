@@ -17,7 +17,19 @@ export type RoundConfig = {
   photoAsks: string[]; // "A photo of the listing we will film at"
   references?: Reference[];
   secondsPerPrompt?: number;
+  carousel?: Carousel; // the designed carousel for this shoot, saved from HQ
 };
+
+/** One slide of an Instagram carousel, 1080 x 1350. */
+export type CarouselSlide = {
+  style: "photo" | "dark" | "light";
+  photoId?: string | null; // one of the shoot's photos
+  focus?: number; // 0..100, where the photo is anchored vertically
+  lines: string[]; // *word* turns italic in the house accent face
+  size?: "s" | "m" | "l";
+  pos?: "top" | "middle" | "bottom";
+};
+export type Carousel = { slides: CarouselSlide[]; handle?: string; updated_at?: string };
 
 export type RoundKind = "questionnaire" | "shoot";
 

@@ -45,6 +45,7 @@ export default async function StagePage({ params }: { params: Promise<{ slug: st
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <span className={`pill ${stage === "live" || stage === "answered" ? "ok" : stage === "not sent" ? "warn" : ""}`}>{stage}</span>
           <Link className="btn small ghost" href={`/hq/${client.slug}/rounds/${shoot.id}`}>{isQ ? "Edit the cards" : "Edit what he sees"}</Link>
+          {!isQ ? <Link className="btn small ghost" href={`/hq/${client.slug}/stage/${shoot.id}/carousel`}>{shoot.config.carousel?.slides?.length ? "Open the carousel" : "Design the carousel"}</Link> : null}
           {shoot.status === "draft" ? <form action={actionSendShoot.bind(null, shoot.id, client.slug)}><button className="btn small" type="submit">Send to him (goes live)</button></form> : null}
           {shoot.status === "live" ? <><CopyButton text={msgShootLive(client.first_name, shoot.number, client.slug)} label="Copy the WhatsApp" waNumber={client.wa_number} /><form action={actionShootDone.bind(null, shoot.id, client.slug)}><button className="btn small ghost" type="submit">Mark done</button></form></> : null}
           {shoot.status === "done" ? <form action={actionReopenShoot.bind(null, shoot.id, client.slug)}><button className="btn small ghost" type="submit">Back to draft</button></form> : null}
