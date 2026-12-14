@@ -25,6 +25,7 @@ export type CarouselSlide = {
   style: "photo" | "dark" | "light";
   photoId?: string | null; // one of the shoot's photos
   focus?: number; // 0..100, where the photo is anchored vertically
+  focusX?: number; // 0..100, across
   lines: string[]; // *word* turns italic in the house accent face
   size?: "s" | "m" | "l";
   pos?: "top" | "middle" | "bottom";

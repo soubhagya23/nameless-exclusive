@@ -153,10 +153,11 @@ export default function Designer({ roundId, slug, firstName, shootTitle, shootNu
             <div style={{ display: "grid", gap: 6 }}><span className="label" style={{ color: "var(--dim)" }}>Text size</span>{seg([{ v: "s", l: "S" }, { v: "m", l: "M" }, { v: "l", l: "L" }], slide.size || "m", (v) => update(sel, { size: v as CarouselSlide["size"] }))}</div>
             <div style={{ display: "grid", gap: 6 }}><span className="label" style={{ color: "var(--dim)" }}>Text sits</span>{seg([{ v: "top", l: "Top" }, { v: "middle", l: "Middle" }, { v: "bottom", l: "Bottom" }], slide.pos || (slide.style === "photo" && slide.photoId ? "bottom" : "middle"), (v) => update(sel, { pos: v as CarouselSlide["pos"] }))}</div>
             {slide.style === "photo" && slide.photoId ? (
-              <label style={{ display: "grid", gap: 6 }}>
-                <span className="label" style={{ color: "var(--dim)" }}>Crop · {slide.focus ?? 50}% down</span>
+              <div style={{ display: "grid", gap: 6 }}>
+                <span className="label" style={{ color: "var(--dim)" }}>Crop · {slide.focus ?? 50}% down · {slide.focusX ?? 50}% across</span>
                 <input type="range" min={0} max={100} value={slide.focus ?? 50} onChange={(e) => update(sel, { focus: Number(e.target.value) })} />
-              </label>
+                <input type="range" min={0} max={100} value={slide.focusX ?? 50} onChange={(e) => update(sel, { focusX: Number(e.target.value) })} />
+              </div>
             ) : null}
           </div>
 

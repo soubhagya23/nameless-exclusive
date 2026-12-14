@@ -44,7 +44,7 @@ export default function Slide({ slide, index, total, handle, photoSrc }: { slide
   const n = (x: number) => String(x).padStart(2, "0");
   return (
     <div className={`cs ${style}`} data-slide={index}>
-      {isPhoto ? <img className="cs-photo" src={photoSrc(slide.photoId!)} alt="" style={{ objectPosition: `50% ${slide.focus ?? 50}%` }} /> : null}
+      {isPhoto ? <img className="cs-photo" src={photoSrc(slide.photoId!)} alt="" style={{ objectPosition: `${slide.focusX ?? 50}% ${slide.focus ?? 50}%` }} /> : null}
       {isPhoto && pos !== "middle" ? <div className={`cs-shade ${pos}`} /> : null}
       <div className="cs-meta">
         <span>{n(index + 1)} / {n(total)}</span>
